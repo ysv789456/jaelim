@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>반려동물 맞춤형 급여량 계산기 & AI 사료 추천</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Noto Sans KR & Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sage: {
+                            50: '#f4f7f5',
+                            100: '#e5ebe6',
+                            200: '#ccd8cf',
+                            500: '#7d9d85',
+                            600: '#63826b',
+                            700: '#4f6956',
+                            800: '#405445',
+                            900: '#354539',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Noto Sans KR', 'Inter', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'premium': '0 10px 30px -5px rgba(125, 157, 133, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                        'inner-soft': 'inset 0 2px 4px 0 rgba(0, 0, 0, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #f7faf8;
+        }
+        /* 커스텀 스크롤바 디자인 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f4f7f5;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ccd8cf;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #7d9d85;
+        }
+        /* 애니메이션 효과 */
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        .slide-up {
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+
+    <!-- 상단 헤더 네비게이션 -->
+    <header class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-sage-100">
+        <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <div class="bg-sage-500 text-white p-2 rounded-xl shadow-md shadow-sage-500/20">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4.871 4A17.926 17.926 0 003 12c0 2.871.67 5.586 1.871 8m14.13 0a17.93 17.93 0 001.87-8c0-2.871-.67-5.586-1.87-8M9 9h.01M15 9h.01M9 15h.01M15 15h.01M7.5 12h9"></path>
+                    </svg>
+                </div>
+                <span class="text-xl font-bold tracking-tight text-sage-800">Pet<span class="text-sage-500">Fit</span></span>
+                <span class="text-xs bg-sage-100 text-sage-700 font-semibold px-2 py-0.5 rounded-full">NRC 2006</span>
+            </div>
+            <div class="text-xs text-slate-500 font-medium">반려동물 건강 관리 솔루션</div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-8 space-y-8">
+        
+        <!-- [Section 1: Hero & 반려동물 등록] -->
+        <section class="bg-gradient-to-br from-white to-sage-50 rounded-3xl p-6 md:p-8 shadow-premium border border-white/60 relative overflow-hidden">
+            <!-- 배경 데코 요소 -->
+            <div class="absolute -right-12 -top-12 w-40 h-40 bg-sage-200/30 rounded-full blur-2xl"></div>
+            <div class="absolute -left-12 -bottom-12 w-40 h-40 bg-sage-100/40 rounded-full blur-2xl"></div>
+            
+            <div class="relative z-10">
+                <div class="text-center md:text-left mb-8">
+                    <span class="inline-block bg-sage-100 text-sage-700 text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wider mb-3">Professional Diet Calculator</span>
+                    <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 leading-tight">
+                        우리 아이 <span class="text-sage-600 underline decoration-sage-200 decoration-8 underline-offset-2">맞춤형 건강 계산기</span>
+                    </h1>
+                    <p class="text-sm text-slate-500 mt-2">국제 공인 영양 기준(NRC 2006)에 맞춘 일일 칼로리 및 급여량 정밀 측정</p>
+                </div>
+
+                <!-- 입력 폼 시작 -->
+                <form id="petForm" class="space-y-6">
+                    <!-- 강아지 / 고양이 선택 토글 -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-3">반려동물 종류 <span class="text-rose-500">*</span></label>
+                        <div class="grid grid-cols-2 gap-3 p-1 bg-sage-100/70 rounded-2xl">
+                            <button type="button" id="btnDog" onclick="selectPetType('dog')" class="py-3 px-4 rounded-xl font-bold text-sm transition-all duration-300 flex items-center justify-center space-x-2 bg-white text-sage-700 shadow-sm border border-sage-200/30">
+                                <span>🐶</span> <span>강아지</span>
+                            </button>
+                            <button type="button" id="btnCat" onclick="selectPetType('cat')" class="py-3 px-4 rounded-xl font-bold text-sm transition-all duration-300 flex items-center justify-center space-x-2 text-slate-500 hover:text-slate-800">
+                                <span>🐱</span> <span>고양이</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="petType" value="dog">
+                    </div>
+
+                    <!-- 상세 입력 그리드 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- 이름 -->
+                        <div>
+                            <label for="petName" class="block text-sm font-bold text-slate-700 mb-2">이름</label>
+                            <input type="text" id="petName" placeholder="아이의 이름을 입력해주세요 (예: 코코)" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/50 focus:border-sage-500 text-sm transition-all">
+                        </div>
+
+                        <!-- 나이 (개월 수) -->
+                        <div>
+                            <label for="petAge" class="block text-sm font-bold text-slate-700 mb-2">나이 (개월 수) <span class="text-rose-500">*</span></label>
+                            <div class="relative">
+                                <input type="number" id="petAge" min="1" max="300" required placeholder="예: 24" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/50 focus:border-sage-500 text-sm transition-all">
+                                <span class="absolute right-4 top-3.5 text-sm text-slate-400 font-semibold">개월</span>
+                            </div>
+                        </div>
+
+                        <!-- 현재 체중 -->
+                        <div>
+                            <label for="petWeight" class="block text-sm font-bold text-slate-700 mb-2">현재 체중 <span class="text-rose-500">*</span></label>
+                            <div class="relative">
+                                <input type="number" id="petWeight" min="0.1" max="100" step="0.1" required placeholder="예: 5.4" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/50 focus:border-sage-500 text-sm transition-all">
+                                <span class="absolute right-4 top-3.5 text-sm text-slate-400 font-semibold">kg</span>
+                            </div>
+                        </div>
+
+                        <!-- 중성화 여부 -->
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">중성화 여부 <span class="text-rose-500">*</span></label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button type="button" id="neuteredY" onclick="selectNeutered(true)" class="py-3 px-4 rounded-xl border-2 font-bold text-sm transition-all duration-200 bg-sage-50 border-sage-500 text-sage-800">
+                                    완료 (Yes)
+                                </button>
+                                <button type="button" id="neuteredN" onclick="selectNeutered(false)" class="py-3 px-4 rounded-xl border-2 font-bold text-sm transition-all duration-200 bg-white border-slate-200 text-slate-600 hover:border-slate-300">
+                                    미완료 (No)
+                                </button>
+                            </div>
+                            <input type="hidden" id="neutered" value="true">
+                        </div>
+                    </div>
+
+                    <!-- BCS 및 활동량 통합 섹션 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                        <!-- BCS (Body Condition Score) -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <label for="petBcs" class="text-sm font-bold text-slate-700">체형 상태 (BCS) <span class="text-rose-500">*</span></label>
+                                <span id="bcsLabel" class="text-xs bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full">3단계: 이상적인 체형</span>
+                            </div>
+                            <select id="petBcs" onchange="updateBcsLabel()" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/50 focus:border-sage-500 text-sm transition-all bg-white">
+                                <option value="1">1단계: 매우 마름 (뼈가 도드라짐)</option>
+                                <option value="2">2단계: 약간 마름 (갈비뼈가 쉽게 만져짐)</option>
+                                <option value="3" selected>3단계: 정상 체형 (매우 이상적)</option>
+                                <option value="4">4단계: 과체중 (갈비뼈 측정이 어렵고 허리 잘록함 약함)</option>
+                                <option value="5">5단계: 비만 (체지방 과다, 허리 없음)</option>
+                            </select>
+                        </div>
+
+                        <!-- 활동량 -->
+                        <div>
+                            <label for="petActivity" class="block text-sm font-bold text-slate-700 mb-2">활동량 수준 <span class="text-rose-500">*</span></label>
+                            <select id="petActivity" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/50 focus:border-sage-500 text-sm transition-all bg-white">
+                                <option value="low">낮음 (주로 실내 생활, 가벼운 산책)</option>
+                                <option value="normal" selected>보통 (규칙적인 활동 및 산책)</option>
+                                <option value="high">높음 (활발한 활동, 긴 산책 및 운동량 많음)</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- [Section 2: 급여량 계산기] -->
+        <section class="bg-white rounded-3xl p-6 md:p-8 shadow-premium border border-sage-100">
+            <div class="flex items-center space-x-2 mb-6">
+                <span class="text-2xl">🥣</span>
+                <h2 class="text-lg md:text-xl font-bold text-slate-900">현재 먹이시는 사료 브랜드 입력</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+                <!-- 사료 브랜드 선택 -->
+                <div>
+                    <label for="feedBrand" class="block text-sm font-bold text-slate-700 mb-2">사료 브랜드 선택</label>
+                    <select id="feedBrand" onchange="onBrandChange()" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/50 focus:border-sage-500 text-sm transition-all bg-white">
+                        <!-- JS에서 동적 로드됨 -->
+                    </select>
+                </div>
+
+                <!-- 칼로리 정보 표시 (수정 가능) -->
+                <div>
+                    <label for="feedCalories" class="block text-sm font-bold text-slate-700 mb-2">대사에너지 (ME)</label>
+                    <div class="relative">
+                        <input type="number" id="feedCalories" min="1000" max="6000" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/50 focus:border-sage-500 text-sm transition-all">
+                        <span class="absolute right-4 top-3.5 text-xs text-slate-400 font-bold">kcal / kg</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 계산하기 버튼 -->
+            <div class="mt-8">
+                <button type="button" onclick="calculateDiet()" class="w-full py-4 bg-sage-600 hover:bg-sage-700 text-white font-extrabold text-base rounded-2xl shadow-lg shadow-sage-600/20 transition-all duration-300 transform active:scale-[0.98] flex items-center justify-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                    <span>정밀 급여량 계산하기</span>
+                </button>
+            </div>
+
+            <!-- 계산 결과 화면 (기본 숨김) -->
+            <div id="calculatorResult" class="hidden mt-8 pt-8 border-t border-dashed border-sage-200 slide-up">
+                <div class="bg-sage-50/50 rounded-2xl p-6 border border-sage-100">
+                    <div class="text-center mb-6">
+                        <span id="resultPetName" class="font-bold text-sage-800 text-lg">코코</span>
+                        <span class="text-slate-600 text-lg">의 일일 정밀 분석 결과</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- DER 결과 -->
+                        <div class="bg-white p-5 rounded-xl border border-sage-100 flex items-center space-x-4">
+                            <div class="p-3 bg-orange-50 text-orange-600 rounded-xl">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-400 font-semibold">일일 에너지 요구량 (DER)</p>
+                                <p class="text-xl font-extrabold text-slate-800 mt-0.5"><span id="resultDer" class="text-2xl text-orange-600">0</span> kcal</p>
+                            </div>
+                        </div>
+
+                        <!-- 일일 급여량 결과 -->
+                        <div class="bg-white p-5 rounded-xl border border-sage-100 flex items-center space-x-4">
+                            <div class="p-3 bg-sage-100 text-sage-600 rounded-xl">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707-.707M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-400 font-semibold">일일 권장 급여량 (종이컵 환산)</p>
+                                <p class="text-xl font-extrabold text-slate-800 mt-0.5">
+                                    <span id="resultGram" class="text-2xl text-sage-600">0</span>g 
+                                    <span class="text-xs text-slate-400 font-normal">/</span> 
+                                    <span id="resultCup" class="text-base text-slate-600 font-bold">0.0</span>컵
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 유의사항 -->
+                    <p class="text-[11px] text-slate-400 mt-4 text-center leading-relaxed">
+                        * 종이컵 1컵은 꽉 채웠을 때 약 80~90g 기준입니다. 제품의 입자 크기 및 수분 함량에 따라 오차가 발생할 수 있습니다.
+                    </p>
+
+                    <!-- 쿠팡 최저가 링크 버튼 (수익 모델) -->
+                    <div class="mt-6">
+                        <a id="coupangMainLink" href="https://link.coupang.com/a/custom-placeholder" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 bg-[#f93c00] hover:bg-[#e03600] text-white font-bold text-sm rounded-xl transition-all duration-300 flex items-center justify-center space-x-2 shadow-md shadow-orange-500/10">
+                            <span class="bg-white/20 px-2 py-0.5 rounded text-xs font-black">Coupang</span>
+                            <span id="coupangMainBtnText">로얄캐닌 최저가로 구매하기 (쿠팡 파트너스)</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- [Section 3: AI 맞춤형 사료 추천 (Mock AI 기능)] -->
+        <section class="bg-gradient-to-tr from-sage-900 to-slate-800 rounded-3xl p-6 md:p-8 text-white shadow-premium relative overflow-hidden">
+            <!-- 이펙트 디자인 -->
+            <div class="absolute -right-24 -bottom-24 w-60 h-60 bg-sage-500/20 rounded-full blur-3xl"></div>
+            
+            <div class="relative z-10">
+                <div class="flex items-center space-x-3 mb-4">
+                    <span class="bg-sage-500 text-white text-xs font-bold px-2.5 py-1 rounded-md tracking-wider">MOCK AI LAB</span>
+                    <h2 class="text-lg md:text-xl font-bold">우리 아이 맞춤 사료 AI 분석</h2>
+                </div>
+                <p class="text-sm text-sage-200/80 mb-6 leading-relaxed">
+                    입력된 신체 특성, 연령 발달 단계, 비만 상태(BCS)를 기반으로 고도의 영양 설계 알고리즘을 매칭합니다. 최상의 영양 밸런스를 보장하는 맞춤 솔루션을 지금 확인해보세요.
+                </p>
+
+                <!-- AI 추천받기 버튼 -->
+                <button type="button" id="btnAiRecommend" onclick="requestAiRecommendation()" class="w-full py-4 bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-extrabold text-base rounded-2xl shadow-lg shadow-emerald-400/20 transition-all duration-300 transform active:scale-[0.98] flex items-center justify-center space-x-2">
+                    <span>✨</span>
+                    <span>AI 맞춤 영양 설계 받기</span>
+                </button>
+
+                <!-- 로딩 스피너 (기본 숨김) -->
+                <div id="aiLoading" class="hidden mt-8 flex flex-col items-center space-y-4">
+                    <div class="relative w-16 h-16">
+                        <div class="absolute inset-0 border-4 border-sage-500/30 rounded-full"></div>
+                        <div class="absolute inset-0 border-4 border-t-emerald-400 rounded-full animate-spin"></div>
+                    </div>
+                    <p class="text-sm text-sage-300 font-medium animate-pulse" id="loadingText">아이의 신체 스펙 및 칼로리 밸런스 분석 중...</p>
+                </div>
+
+                <!-- AI 추천 결과 (기본 숨김) -->
+                <div id="aiResult" class="hidden mt-8 pt-8 border-t border-white/10 space-y-6 slide-up">
+                    <h3 class="text-base font-bold text-emerald-300 flex items-center space-x-1.5">
+                        <span>🎯</span>
+                        <span>AI 분석 추천 솔루션</span>
+                    </h3>
+                    
+                    <!-- 추천 사료 카드 그리드 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="aiCardsContainer">
+                        <!-- JS에서 카드가 동적으로 주입됩니다. -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="bg-slate-900 text-slate-400 text-xs py-8 border-t border-slate-800">
+        <div class="max-w-4xl mx-auto px-4 text-center space-y-3">
+            <p class="font-semibold text-slate-300">PetFit - 반려동물 건강 혁신 연구실</p>
+            <p class="leading-relaxed">
+                본 정밀 급여량 계산 서비스는 미국의 NRC(National Research Council) 2006 영양 가이드라인을 근거로 개발되었습니다.<br>
+                추천 파트너스 링크 활동을 통해 일정액의 수수료를 제공받을 수 있으며, 이는 정밀 계산 알고리즘 및 사이트 고도화에 사용됩니다.
+            </p>
+            <p class="text-[10px] text-slate-600">© 2026 PetFit Inc. All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <!-- 자바스크립트 로직 -->
+    <script>
+        // 국내 TOP 10 브랜드 사료 메타데이터 데이터셋 (가상 칼로리 데이터 포함)
+        const BRAND_DATA = [
+            { id: "royal_canin", name: "로얄캐닌 (Royal Canin)", kcal: 3850, brand_eng: "Royal Canin" },
+            { id: "orijen", name: "오리젠 (Orijen)", kcal: 4100, brand_eng: "Orijen" },
+            { id: "now_fresh", name: "나우 프레시 (Now Fresh)", kcal: 3600, brand_eng: "Now Fresh" },
+            { id: "instinct", name: "인스팅트 (Instinct)", kcal: 4250, brand_eng: "Instinct" },
+            { id: "acana", name: "아카나 (Acana)", kcal: 3900, brand_eng: "Acana" },
+            { id: "go_solutions", name: "고! 솔루션 (Go! Solutions)", kcal: 3750, brand_eng: "Go Solutions" },
+            { id: "halos", name: "헤일로 (Halo)", kcal: 3500, brand_eng: "Halo" },
+            { id: "anf", name: "ANF (에이엔에프)", kcal: 3650, brand_eng: "ANF" },
+            { id: "iskan", name: "이즈칸 (Iskan - 국산 프리미엄)", kcal: 3700, brand_eng: "Iskan" },
+            { id: "hills", name: "힐스 사이언스 다이어트 (Hills)", kcal: 3620, brand_eng: "Hills" }
+        ];
+
+        // 페이지 로드 시 사료 브랜드 셀렉트 박스 바인딩
+        window.addEventListener('DOMContentLoaded', () => {
+            const selectElement = document.getElementById('feedBrand');
+            BRAND_DATA.forEach(brand => {
+                const option = document.createElement('option');
+                option.value = brand.id;
+                option.textContent = brand.name;
+                selectElement.appendChild(option);
+            });
+            // 초기 브랜드 칼로리 셋팅
+            onBrandChange();
+        });
+
+        // 반려동물 종류 선택 토글 기능
+        function selectPetType(type) {
+            document.getElementById('petType').value = type;
+            const btnDog = document.getElementById('btnDog');
+            const btnCat = document.getElementById('btnCat');
+
+            if (type === 'dog') {
+                btnDog.className = "py-3 px-4 rounded-xl font-bold text-sm transition-all duration-300 flex items-center justify-center space-x-2 bg-white text-sage-700 shadow-sm border border-sage-200/30";
+                btnCat.className = "py-3 px-4 rounded-xl font-bold text-sm transition-all duration-300 flex items-center justify-center space-x-2 text-slate-500 hover:text-slate-800";
+            } else {
+                btnCat.className = "py-3 px-4 rounded-xl font-bold text-sm transition-all duration-300 flex items-center justify-center space-x-2 bg-white text-sage-700 shadow-sm border border-sage-200/30";
+                btnDog.className = "py-3 px-4 rounded-xl font-bold text-sm transition-all duration-300 flex items-center justify-center space-x-2 text-slate-500 hover:text-slate-800";
+            }
+        }
+
+        // 중성화 완료 상태 토글 기능
+        function selectNeutered(isNeutered) {
+            document.getElementById('neutered').value = isNeutered ? "true" : "false";
+            const btnY = document.getElementById('neuteredY');
+            const btnN = document.getElementById('neuteredN');
+
+            if (isNeutered) {
+                btnY.className = "py-3 px-4 rounded-xl border-2 font-bold text-sm transition-all duration-200 bg-sage-50 border-sage-500 text-sage-800";
+                btnN.className = "py-3 px-4 rounded-xl border-2 font-bold text-sm transition-all duration-200 bg-white border-slate-200 text-slate-600 hover:border-slate-300";
+            } else {
+                btnN.className = "py-3 px-4 rounded-xl border-2 font-bold text-sm transition-all duration-200 bg-sage-50 border-sage-500 text-sage-800";
+                btnY.className = "py-3 px-4 rounded-xl border-2 font-bold text-sm transition-all duration-200 bg-white border-slate-200 text-slate-600 hover:border-slate-300";
+            }
+        }
+
+        // BCS에 따른 간략 레이블 업데이트
+        function updateBcsLabel() {
+            const bcsValue = document.getElementById('petBcs').value;
+            const bcsLabel = document.getElementById('bcsLabel');
+            
+            switch (bcsValue) {
+                case "1":
+                    bcsLabel.textContent = "1단계: 아주 마름";
+                    bcsLabel.className = "text-xs bg-rose-50 text-rose-700 font-semibold px-2 py-0.5 rounded-full";
+                    break;
+                case "2":
+                    bcsLabel.textContent = "2단계: 가벼운 저체중";
+                    bcsLabel.className = "text-xs bg-amber-50 text-amber-700 font-semibold px-2 py-0.5 rounded-full";
+                    break;
+                case "3":
+                    bcsLabel.textContent = "3단계: 정상 체형 (이상적)";
+                    bcsLabel.className = "text-xs bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full";
+                    break;
+                case "4":
+                    bcsLabel.textContent = "4단계: 가벼운 과체중";
+                    bcsLabel.className = "text-xs bg-amber-50 text-amber-700 font-semibold px-2 py-0.5 rounded-full";
+                    break;
+                case "5":
+                    bcsLabel.textContent = "5단계: 고도 비만";
+                    bcsLabel.className = "text-xs bg-rose-50 text-rose-700 font-semibold px-2 py-0.5 rounded-full";
+                    break;
+            }
+        }
+
+        // 브랜드 셀렉트 변경 시 칼로리 값 자동 연동
+        function onBrandChange() {
+            const selectVal = document.getElementById('feedBrand').value;
+            const brandObj = BRAND_DATA.find(b => b.id === selectVal);
+            if (brandObj) {
+                document.getElementById('feedCalories').value = brandObj.kcal;
+            }
+        }
+
+        // --- 핵심 연산 로직: DER 계산기 (NRC 2006 기준 반영) ---
+        function calculateDiet() {
+            const petForm = document.getElementById('petForm');
+            
+            // 필수 유효성 검사
+            if (!petForm.checkValidity()) {
+                petForm.reportValidity();
+                return;
+            }
+
+            const petType = document.getElementById('petType').value;
+            const petName = document.getElementById('petName').value.trim() || (petType === 'dog' ? '우리 댕댕이' : '우리 야옹이');
+            const petAge = parseInt(document.getElementById('petAge').value);
+            const petWeight = parseFloat(document.getElementById('petWeight').value);
+            const isNeutered = document.getElementById('neutered').value === 'true';
+            const bcsValue = parseInt(document.getElementById('petBcs').value);
+            const activity = document.getElementById('petActivity').value;
+            const feedCalories = parseFloat(document.getElementById('feedCalories').value);
+
+            if (isNaN(petWeight) || petWeight <= 0) {
+                showToast("올바른 체중을 입력해주세요.");
+                return;
+            }
+            if (isNaN(feedCalories) || feedCalories <= 0) {
+                showToast("사료의 칼로리를 입력해주세요.");
+                return;
+            }
+
+            // 1. 기초대사량(RER) 계산: 70 * (체중)^0.75
+            const rer = 70 * Math.pow(petWeight, 0.75);
+
+            // 2. 가중치(Factor) 산정 기준 (NRC 2006 영양학 기반 정교화)
+            let factor = 1.0;
+
+            if (petType === 'dog') {
+                // 성장기 강아지 보정
+                if (petAge < 4) {
+                    factor = 3.0; // 성장기 (4개월 미만)
+                } else if (petAge >= 4 && petAge < 12) {
+                    factor = 2.0; // 성장기 (4~12개월)
+                } else {
+                    // 성견 기준
+                    if (isNeutered) {
+                        factor = 1.6; // 중성화 성견
+                    } else {
+                        factor = 1.8; // 비중성화 성견
+                    }
+
+                    // BCS 보정
+                    if (bcsValue >= 4) {
+                        factor -= 0.2; // 과체중/비만 감량 유도
+                    } else if (bcsValue <= 2) {
+                        factor += 0.2; // 체중 증량 보정
+                    }
+
+                    // 활동량 보정
+                    if (activity === 'high') {
+                        factor += 0.3;
+                    } else if (activity === 'low') {
+                        factor -= 0.2;
+                    }
+                }
+            } else {
+                // 고양이 기준
+                if (petAge < 4) {
+                    factor = 2.5; // 성장기 자묘 (4개월 미만)
+                } else if (petAge >= 4 && petAge < 12) {
+                    factor = 2.0; // 성장기 자묘 (4~12개월)
+                } else {
+                    // 성묘 기준
+                    if (isNeutered) {
+                        factor = 1.2; // 중성화 성묘
+                    } else {
+                        factor = 1.4; // 비중성화 성묘
+                    }
+
+                    // BCS 보정
+                    if (bcsValue >= 4) {
+                        factor -= 0.2; // 과체중/비만 감량 유도
+                    } else if (bcsValue <= 2) {
+                        factor += 0.2; // 체중 증량 보정
+                    }
+
+                    // 활동량 보정
+                    if (activity === 'high') {
+                        factor += 0.2;
+                    } else if (activity === 'low') {
+                        factor -= 0.1;
+                    }
+                }
+            }
+
+            // 3. 일일 필요 에너지(DER) 산출
+            const der = rer * factor;
+
+            // 4. 권장 급여량(g) 계산: (DER / 사료 1g당 칼로리)
+            // feedCalories는 kcal/kg 단위이므로, 1g당 칼로리는 feedCalories / 1000g 입니다.
+            const kcalPerGram = feedCalories / 1000;
+            const dietGram = der / kcalPerGram;
+
+            // 종이컵 환산량 (보통 사료 종이컵 가득 채우면 약 85g 정도 기준 삼음)
+            const cupUnit = dietGram / 85;
+
+            // 5. 결과 화면 출력 및 애니메이션 바인딩
+            document.getElementById('resultPetName').textContent = petName;
+            
+            // 숫자 오름 애니메이션 처리
+            animateNumber('resultDer', 0, Math.round(der), 1000);
+            animateNumber('resultGram', 0, Math.round(dietGram), 1000);
+            
+            // 소수점 첫째자리까지 표시되는 컵 수
+            document.getElementById('resultCup').textContent = cupUnit.toFixed(1);
+
+            // 쿠팡 최저가 링크 플레이스홀더 구성
+            const selectedBrandName = document.getElementById('feedBrand').options[document.getElementById('feedBrand').selectedIndex].text;
+            const formattedQuery = encodeURIComponent(selectedBrandName.split(' ')[0]); // "로얄캐닌" 형태로 검색어 추출
+            
+            // 쿠팡 검색 연계 링크 설정
+            const coupangLink = `https://link.coupang.com/re/AFFSDP?lptag=AF8183244&subid=petcalc&page=https%3A%2F%2Fwww.coupang.com%2Fnp%2Fsearch%3Fq%3D${formattedQuery}`;
+            const linkBtn = document.getElementById('coupangMainLink');
+            linkBtn.href = coupangLink;
+            document.getElementById('coupangMainBtnText').textContent = `"${selectedBrandName.split(' (')[0]}" 최저가로 구매하기 (쿠팡)`;
+
+            // 결과 보이기
+            const resultSection = document.getElementById('calculatorResult');
+            resultSection.classList.remove('hidden');
+            resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // 숫자 상승 카운팅 인터랙티브 애니메이션
+        function animateNumber(elementId, start, end, duration) {
+            const obj = document.getElementById(elementId);
+            const range = end - start;
+            let current = start;
+            const increment = end > start ? 1 : -1;
+            const stepTime = Math.abs(Math.floor(duration / range));
+            
+            const timer = setInterval(() => {
+                current += increment;
+                obj.textContent = current;
+                if (current == end) {
+                    clearInterval(timer);
+                }
+            }, Math.max(stepTime, 2)); // 성능 보호를 위해 최소 프레임 2ms 지정
+        }
+
+        // --- Mock AI 사료 추천 기능 ---
+        function requestAiRecommendation() {
+            const petForm = document.getElementById('petForm');
+            if (!petForm.checkValidity()) {
+                petForm.reportValidity();
+                return;
+            }
+
+            const petType = document.getElementById('petType').value;
+            const petAge = parseInt(document.getElementById('petAge').value);
+            const bcsValue = parseInt(document.getElementById('petBcs').value);
+
+            // 스크롤 및 로더 제어
+            const aiLoading = document.getElementById('aiLoading');
+            const aiResult = document.getElementById('aiResult');
+            const btn = document.getElementById('btnAiRecommend');
+
+            aiLoading.classList.remove('hidden');
+            aiResult.classList.add('hidden');
+            btn.classList.add('opacity-50', 'pointer-events-none');
+            
+            // 로딩 텍스트 변화 시뮬레이션
+            const loadingTexts = [
+                "아이의 신체 스펙 및 칼로리 밸런스 분석 중...",
+                "생애 주기별 최적의 인-칼슘 설계 대조 중...",
+                "가장 흡수율 높은 프리미엄 사료 정렬 중..."
+            ];
+            let textIdx = 0;
+            const textInterval = setInterval(() => {
+                textIdx = (textIdx + 1) % loadingTexts.length;
+                document.getElementById('loadingText').textContent = loadingTexts[textIdx];
+            }, 700);
+
+            // 1.8초 뒤 가상 추천 결과 표출
+            setTimeout(() => {
+                clearInterval(textInterval);
+                aiLoading.classList.add('hidden');
+                btn.classList.remove('opacity-50', 'pointer-events-none');
+
+                // 맞춤형 추천 데이터 도출 로직
+                const recommendations = getMockAiRecommendation(petType, petAge, bcsValue);
+                renderAiRecommendationCards(recommendations);
+
+                aiResult.classList.remove('hidden');
+                aiResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 2000);
+        }
+
+        // 연령 및 비만도에 따른 고도화된 추천 로직 구축
+        function getMockAiRecommendation(petType, age, bcs) {
+            let selected = [];
+
+            if (petType === 'dog') {
+                if (age < 12) {
+                    // 성장기 강아지 추천
+                    selected = [
+                        {
+                            name: "로얄캐닌 퍼피 (Royal Canin Puppy)",
+                            description: "성장기 면역 기능 강화 및 균형 잡힌 골격 발달을 돕는 영양 설계 사료",
+                            tag: "성장 발달 전용",
+                            kcal: 3950,
+                            features: ["초유성분 배합", "높은 소화흡수율", "풍부한 칼슘"]
+                        },
+                        {
+                            name: "오리젠 퍼피 (Orijen Puppy)",
+                            description: "풍부한 생고기 원료로 아이의 초기 근육 조직 형성에 도움을 주는 프리미엄 식단",
+                            tag: "고단백 영양식",
+                            kcal: 4120,
+                            features: ["무곡물 그레인프리", "생고기 원자재 85%", "천연 단백질 가득"]
+                        }
+                    ];
+                } else if (bcs >= 4) {
+                    // 과체중 강아지 체중조절 사료
+                    selected = [
+                        {
+                            name: "로얄캐닌 라이트 웨이트 케어 (Light Weight)",
+                            description: "에너지 효율적인 지방 분해와 식단 대비 조기 포만감을 유지해 체중 감량에 특화된 포뮬라",
+                            tag: "체중관리 전문",
+                            kcal: 3200,
+                            features: ["포만감 식이섬유", "L-카르니틴 함유", "저지방 식단"]
+                        },
+                        {
+                            name: "힐스 사이언스 다이어트 퍼펙트 웨이트 (Hills Perfect Weight)",
+                            description: "영양 부족 없이 건강하고 안전한 체중 조절을 이끌어내는 임상 검증된 처방식급 일반식",
+                            tag: "임상 실험 입증",
+                            kcal: 3410,
+                            features: ["10주 이내 감량 실현", "근육 보존 포뮬라", "강력한 항산화제"]
+                        }
+                    ];
+                } else {
+                    // 성견 일반 고기반 반사료
+                    selected = [
+                        {
+                            name: "나우 프레시 어덜트 (Now Fresh Adult)",
+                            description: "신선한 칠면조, 연어, 오리를 주원료로 오일의 고소함이 묻어난 소화가 편한 건강식",
+                            tag: "데일리 베스트",
+                            kcal: 3650,
+                            features: ["100% 신선 고기", "프로바이오틱스 함유", "인공 보존제 무첨가"]
+                        },
+                        {
+                            name: "인스팅트 생식본능 독 독 오리지널 치킨",
+                            description: "자연 그대로의 영양을 동결 건조한 생식 키블이 함유되어 입맛 까다로운 반려견에게 이상적",
+                            tag: "기호성 끝판왕",
+                            kcal: 4250,
+                            features: ["순수한 단백질원", "동결 건조 알갱이", "피모 윤기 개선"]
+                        }
+                    ];
+                }
+            } else {
+                // 고양이 추천 라인업
+                if (age < 12) {
+                    selected = [
+                        {
+                            name: "로얄캐닌 마더앤베이비캣 (Mother & Babycat)",
+                            description: "젖을 떼는 첫 시기의 자묘를 위한 씹기 편한 연질 키블 및 DHA 두뇌 발달 맞춤 지원",
+                            tag: "첫 아기 고양이",
+                            kcal: 4100,
+                            features: ["쉬운 씹기 설계", "면역 항체 형성", "초유 면역 강화"]
+                        },
+                        {
+                            name: "오리젠 캣앤키튼 (Orijen Cat & Kitten)",
+                            description: "단백질 대사 요구량이 매우 높은 고양이 본연의 생리적 구조에 맞춘 가공 최소화 프리미엄 사료",
+                            tag: "고단백 성장식",
+                            kcal: 4060,
+                            features: ["자유방목 가금류", "풍부한 천연 오메가3", "인공 감미료 Zero"]
+                        }
+                    ];
+                } else if (bcs >= 4) {
+                    selected = [
+                        {
+                            name: "로얄캐닌 라이트 웨이트 케어 캣",
+                            description: "단기간 내 불필요한 지방 축적을 막고 수분 포만감을 주어 영리한 체중 관리를 제공",
+                            tag: "체지방 감소 특화",
+                            kcal: 3150,
+                            features: ["풍부한 L-카르니틴", "단백질 40% 고단백 유지", "포만감 중심"]
+                        },
+                        {
+                            name: "헤일로 실내묘 체중조절용 치킨&연어",
+                            description: "동물 유래 장기 육분(Meal) 대신 진짜 살코기만을 사용하여 소화 장애를 최소화한 헬스 피드",
+                            tag: "순수 살코기 원료",
+                            kcal: 3450,
+                            features: ["소화 흡수 우수", "Non-GMO 원료", "요로 결석 방지 지원"]
+                        }
+                    ];
+                } else {
+                    selected = [
+                        {
+                            name: "인스팅트 생식본능 얼티밋 프로틴 캣",
+                            description: "육분 없이 순수 생고기로 가득 채워 타의 추종을 불허하는 압도적 기호성과 근육 밸런스 유지",
+                            tag: "프리미엄 최강자",
+                            kcal: 4300,
+                            features: ["밀가루/곡물 전면 배제", "소화 효소 풍부", "변 냄새 감소 탁월"]
+                        },
+                        {
+                            name: "아카나 와일드 프레리 캣 (Acana Wild Prairie)",
+                            description: "신선한 통닭, 메추라기, 둥지 란 등 청정 캐나다 자연 성분만 고스란히 담아낸 내추럴 피드",
+                            tag: "내추럴 자연 식단",
+                            kcal: 3820,
+                            features: ["방목 가금류 사용", "요로 건강 허브 함유", "피부 장벽 개선"]
+                        }
+                    ];
+                }
+            }
+
+            return selected;
+        }
+
+        // 추천 카드 생성 및 DOM 바인딩
+        function renderAiRecommendationCards(items) {
+            const container = document.getElementById('aiCardsContainer');
+            container.innerHTML = ''; // 초기화
+
+            items.forEach(item => {
+                const searchQ = encodeURIComponent(item.name.split(' (')[0]);
+                const link = `https://link.coupang.com/re/AFFSDP?lptag=AF8183244&subid=petcalc_ai&page=https%3A%2F%2Fwww.coupang.com%2Fnp%2Fsearch%3Fq%3D${searchQ}`;
+                
+                // 특징 목록 빌드
+                const featuresHtml = item.features.map(f => `
+                    <span class="inline-block bg-sage-800 text-sage-200 text-[10px] px-2 py-0.5 rounded-md font-medium"># ${f}</span>
+                `).join('');
+
+                const card = `
+                    <div class="bg-slate-800/80 rounded-2xl p-5 border border-sage-500/20 flex flex-col justify-between hover:border-emerald-400/40 transition-all duration-300">
+                        <div>
+                            <div class="flex justify-between items-start mb-3">
+                                <span class="bg-emerald-400/20 text-emerald-300 text-xs font-bold px-2 py-0.5 rounded-full">${item.tag}</span>
+                                <span class="text-xs text-slate-400 font-bold">${item.kcal} kcal/kg</span>
+                            </div>
+                            <h4 class="text-base font-extrabold text-white mb-2">${item.name}</h4>
+                            <p class="text-xs text-slate-300 leading-relaxed mb-4">${item.description}</p>
+                            <div class="flex flex-wrap gap-1 mb-4">
+                                ${featuresHtml}
+                            </div>
+                        </div>
+                        
+                        <div class="pt-2">
+                            <a href="${link}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-bold text-xs rounded-xl transition-all duration-200 flex items-center justify-center space-x-1.5 shadow-md shadow-emerald-400/10">
+                                <span>🛒</span>
+                                <span>쿠팡에서 최저가 검색하기</span>
+                            </a>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += card;
+            });
+        }
+
+        // 커스텀 토스트 알림 메시지 (alert 대용)
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-medium px-5 py-3 rounded-xl shadow-2xl z-50 transition-all duration-300 border border-slate-700/50 fade-in';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
